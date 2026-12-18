@@ -1293,6 +1293,11 @@ body:has(#mam-intro[open]) .mh-glint,body:has(#mam-intro[open]) .mh-word *{anima
 <section id="mam-stats" class="ledger-panel" hidden aria-label="Estadísticas por insecticida">
 <h3 class="desk-only" id="desk-stats-heading" tabindex="-1">Estadísticas y gráficos <span>Mortalidad observada</span></h3><h3>Mortalidad por insecticida y ronda</h3><p class="muted" id="stats-guide">Cada punto usa únicamente las macetas leídas en esa ronda. Los no encontrados se muestran aparte.</p>
 <p class="muted" id="stats-empty"></p>
+<section class="stats-detail" aria-label="Análisis automático en R">
+<p class="muted">Usa la repetición abierta y los filtros de Lecturas. Se calcula en este navegador, sin subir los datos. Los no encontrados no se cuentan como muertos.</p>
+<p class="muted" id="mam-r-scope"></p>
+<div id="mam-r-output"></div>
+</section>
 <div id="stats-content" hidden>
 <div id="stats-comparison" class="grid2">
 <label class="field">Comparar con el Testigo<select id="stats-treatment"></select></label>
@@ -1344,6 +1349,8 @@ body:has(#mam-intro[open]) .mh-glint,body:has(#mam-intro[open]) .mh-word *{anima
 <script src="revisar-ronda.js?v=2"></script>
 <script src="./observacion.js?v=1"></script>
 <script src="./informe-tesis.js?v=1"></script>
+<script src="./analisis-r.js?v=mam2"></script>
+<script src="./mambrin-analisis-r.js?v=2"></script>
 <script>
 (()=>{'use strict';
 const potCounts=window.MambrinPotCounts;
@@ -1950,7 +1957,28 @@ function makeStatsPlot(o){
  const caption=el('figcaption','Mortalidad entre encontrados = muertos confirmados ÷ (vivos + muertos). Los no encontrados se informan aparte. Las rondas sin lecturas o sin insectos encontrados quedan sin punto; no equivalen a 0%.');caption.className='muted';
  $('stats-plot').replaceChildren(svg,legend,caption);
 }
+let mamRPanel=null, mamRStarted=false;
+function updateMamR(){
+ const isVisible=()=>view==='saved'&&!$('saved').hidden&&!$('mam-stats').hidden;
+ if(isVisible()){
+  const labels=['filter','round-filter'].map(id=>$(id)).filter(select=>select.value)
+   .map(select=>select.selectedOptions[0]?.textContent).filter(Boolean);
+  $('mam-r-scope').textContent=labels.length?'Filtros activos: '+labels.join(' · '):'Sin filtros: toda la repetición abierta.';
+ }
+ if(isVisible()&&!mamRStarted){
+  mamRStarted=true;
+  mamRPanel=window.MambrinAnalisisR?.attach($('mam-r-output'),{
+   rows:visibleRows, count, label:treatmentLabel, isVisible
+  })??null;
+  if(!window.MambrinAnalisisR){
+   $('mam-r-output').textContent='No se pudo cargar el análisis en R. Las estadísticas de MambrinCidex siguen funcionando.';
+   $('mam-r-output').setAttribute('role','status');
+  }
+ }
+ mamRPanel?.update();
+}
 function paintMamStats(){
+ updateMamR();
  paintSimPeople();paintSimProducts();
  const o=summarizeMamStats(db.r), has=o.summary.length>0;
  $('stats-content').hidden=!has;$('stats-empty').textContent=has?'':'Todavía no hay lecturas con un momento válido.';
@@ -1979,6 +2007,7 @@ let ledgerStatsSelected=false;
 function syncLedgerPanels(){
  $('mam-stats').hidden=!ledgerStatsSelected;
  $('mam-readings').hidden=ledgerStatsSelected;
+ updateMamR();
 }
 function mamStatTab(showStats){
  ledgerStatsSelected=showStats;
@@ -2036,6 +2065,7 @@ function paintRows(){
  $('score-rounds').textContent=new Set(total.map(slot)).size;
  $('n').textContent=total.length?'('+total.length+')':'';
  if(view!=='saved')return;
+ rounds();
  if(!$('mam-stats').hidden)paintMamStats();
  if($('mam-readings').hidden)return;
  $('sim-read-detail').hidden=simDailySelected;
@@ -2043,7 +2073,6 @@ function paintRows(){
  $('sim-show-detail').setAttribute('aria-pressed',String(!simDailySelected));
  $('sim-show-daily').setAttribute('aria-pressed',String(simDailySelected));
  if(simDailySelected){paintSimDaily();return;}
- rounds();
  const filtered=visibleRows(),n=filtered.length,pages=Math.max(1,Math.ceil(n/simPageSize));
  simPage=Math.max(0,Math.min(simPage,pages-1));
  const offset=simPage*simPageSize;
@@ -2078,7 +2107,7 @@ function show(mode, returning=false){
  if(mode!=='saved')closeSheet();view=mode;syncCaptureLock();if(mode==='entry')paintCaptureCalendar();paintTeamUI();
  syncDeskLanding(mode);$('profile-page').hidden=mode!=='profiles';$('entry').hidden=mode!=='entry';$('saved').hidden=mode!=='saved';
  $('capture').setAttribute('aria-pressed',String(mode==='entry'||mode==='profiles'));$('ledger').setAttribute('aria-pressed',String(mode==='saved'));
- if(mode==='saved'){syncLedgerPanels();paintRows();if(live&&liveReady)void refresh().catch(()=>{});}if(mode==='entry')stage(step);if(mode==='profiles')paintProfiles();
+ if(mode==='saved'){syncLedgerPanels();paintRows();if(live&&liveReady)void refresh().catch(()=>{});}else updateMamR();if(mode==='entry')stage(step);if(mode==='profiles')paintProfiles();
 }
 function validate(){if(!observer)return 'Elegí quién toma la lectura.';if(!session)return 'Seleccioná día y hora.';if(!treatment||!pot)return 'Elegí tratamiento y maceta.';if(captureMode==='count'){
  if(potDraft.alive===null)return 'Marcá cuántos están vivos, aunque sean 0.';
@@ -2679,7 +2708,7 @@ $('team-remember').addEventListener('click',remember);
   const button=$('sim-offline');button.disabled=true;tell('Preparando el simulador sin señal…');
   try{
    if(!navigator.serviceWorker||!navigator.onLine)throw Error('Abrí el simulador con conexión para preparar la copia.');
-   const registration=await navigator.serviceWorker.register('./mambrin-campo-sw.js?v=4',{scope:'./'});
+   const registration=await navigator.serviceWorker.register('./mambrin-campo-sw.js?v=5',{scope:'./'});
    const worker=registration.installing||registration.waiting||registration.active;
    if(!worker)throw Error('El navegador no pudo preparar la copia.');
    if(worker.state!=='activated')await new Promise((ok,fail)=>{

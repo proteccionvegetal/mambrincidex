@@ -1,14 +1,14 @@
 'use strict';
 // This worker stores only the static application and its own named assets.
 // It never caches RPC requests, session bootstrap, or user uploads.
-const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'8';
+const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'9';
 const base=new URL('./',self.registration.scope);
 const index=new URL('index.html',base).href, sim=new URL('simulacion-v2.html',base).href;
 const realApp=new URL('app-ensayo.html',base).href, simApp=new URL('app-simulador.html',base).href;
 const navigations=new Map([index,sim,realApp,simApp].map(url=>[new URL(url).pathname,url]));
 navigations.set(base.pathname,index);
 const staticNames=new Set(['conteo-maceta.css','conteo-maceta.js','borradores.js','revisar-ronda.css','revisar-ronda.js',
- 'observacion.css','observacion.js','informe-tesis.js','hora-captura.js','campo-sin-red.js','sim-interacciones-prueba.js','marco-app.js','ayuda-acceso.js']);
+ 'observacion.css','observacion.js','informe-tesis.js','hora-captura.js','campo-sin-red.js','sim-interacciones-prueba.js','marco-app.js','ayuda-acceso.js','analisis-r.js','mambrin-analisis-r.js']);
 function staticAsset(url){
  if(url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return false;
  const file=url.pathname.slice(base.pathname.length);
