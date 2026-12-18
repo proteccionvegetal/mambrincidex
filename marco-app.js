@@ -34,6 +34,24 @@ function mount(destination,first=false){
  a.title=destination==='real'?'Ensayo real de MambrinCidex':'Simulador de MambrinCidex';
  a.referrerPolicy='no-referrer';
  a.setAttribute('allow','fullscreen');
+ a.addEventListener('load',()=>{
+  if(frame!==a)return;
+  const doc=a.contentDocument;
+  if(!doc)return;
+  const links=doc.querySelectorAll(destination==='real'
+    ? '#unlock-sim-link,#desk-rep-simulation'
+    : 'header a.sim-back[href="./"]');
+  for(const link of links){
+   link.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    window.mamViewport.switchMode(a.contentWindow);
+   });
+  }
+  if(destination==='sim'&&links.length){
+   doc.getElementById('mam-mode-switch')?.style.setProperty('display','none','important');
+  }
+ });
  a.src=child.href;
  frame=a;mode=destination;
  document.title=title[mode];
