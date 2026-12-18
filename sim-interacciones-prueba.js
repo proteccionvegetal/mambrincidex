@@ -104,13 +104,16 @@ function introSound(full){
    if(!full)return;
    note(.43,1.35,155,430,.12,'triangle');
    note(.61,1.12,710,1700,.040);
-   [220,329.63,440].forEach((hz,i)=>note(3.96+i*.12,.72,hz,hz,.065));
-   note(5.92,.65,375,135,.085,'triangle');
+   [220,329.63,440].forEach((hz,i)=>note(3.96+i*.12,.72,hz,hz,.018));
+   note(5.92,.65,375,135,.022,'triangle');
   };
   if(context.state==='running')score();else void context.resume().then(score).catch(()=>{});
  }catch(_){}
 }
 const presentation=document.getElementById('mam-intro');
+const voiceTrack=presentation&&typeof window.Audio==='function'?new window.Audio('./intro-voz.mp3?v=1'):null;
+if(voiceTrack)voiceTrack.preload='auto';
+window.addEventListener('pagehide',()=>voiceTrack?.pause());
 if(presentation&&typeof presentation.showModal==='function'){
  const entry=document.createElement('dialog');entry.id='mi-entry';entry.setAttribute('aria-labelledby','mi-entry-title');
  const title=document.createElement('h1');title.id='mi-entry-title';title.textContent='MambrinCidex';
@@ -119,8 +122,10 @@ if(presentation&&typeof presentation.showModal==='function'){
  entry.append(title,label,button);document.body.append(entry);
  const finish=()=>{if(presentation.open)presentation.close();};
  entry.addEventListener('cancel',event=>event.preventDefault());
+ presentation.addEventListener('cancel',()=>voiceTrack?.pause());
  presentation.addEventListener('animationend',event=>{if(event.target===presentation&&event.animationName==='mi-exit')finish();});
  button.addEventListener('click',()=>{
+  if(voiceTrack)void voiceTrack.play().catch(()=>{});
   introSound(!reduce.matches);
   if((coarse.matches||navigator.maxTouchPoints>0)&&typeof navigator.vibrate==='function'){try{navigator.vibrate(36);}catch(_){}}
   entry.close();entry.remove();
