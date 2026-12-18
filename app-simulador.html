@@ -1224,7 +1224,7 @@ body:has(#mam-intro[open]) .mh-glint,body:has(#mam-intro[open]) .mh-word *{anima
 </style>
 <link rel="stylesheet" href="./conteo-maceta.css?v=5">
 <link rel="stylesheet" href="revisar-ronda.css?v=1">
-<link rel="stylesheet" href="./observacion.css?v=1">
+<link rel="stylesheet" href="./observacion.css?v=2">
 <style id="round-calendar-style">
 #round-calendar{width:min(36rem,calc(100vw - 1.5rem));max-height:84dvh;overflow:auto;border:1px solid #52745a;border-radius:.95rem;padding:.8rem;background:#192822;color:#f0f8f1}
 #round-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
@@ -1263,7 +1263,10 @@ body:has(#mam-intro[open]) .mh-glint,body:has(#mam-intro[open]) .mh-word *{anima
  <label>Insectos extra observados (opcional)<input id="obs-extra" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="Ej.: 2"></label>
  <p class="muted">Si hay más de 5, anotalos aparte. No se suman a la mortalidad. Si no podés distinguir a los originales, aclaralo en la nota.</p>
  <label>Nota de la maceta<textarea id="nota" maxlength="350" placeholder="Ej.: Vi dos insectos más en la hoja."></textarea></label>
- <div id="obs-photo-controls"><div class="photo-inputs"><label>Sacar foto<input id="obs-photo-camera" type="file" accept="image/*" capture="environment"></label><label>Elegir de la galería<input id="obs-photo-file" type="file" accept="image/*"></label></div>
+ <div id="obs-photo-controls"><div class="photo-inputs" role="group" aria-label="Adjuntar foto">
+  <label class="obs-photo-action obs-photo-action--camera" for="obs-photo-camera"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6.8h3.2l1.4-2.3h6.8l1.4 2.3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13.2" r="3.25"/></svg><span id="obs-photo-camera-label">Sacar foto</span><input id="obs-photo-camera" type="file" accept="image/*" capture="environment" aria-labelledby="obs-photo-camera-label"></label>
+  <label class="obs-photo-action" for="obs-photo-file"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2.25"/><circle cx="8.2" cy="8.7" r="1.4"/><path d="m3 16 4.4-3.8 3.1 2.6 4.9-5.2 5.6 5.7"/></svg><span id="obs-photo-file-label">Elegir de la galería</span><input id="obs-photo-file" type="file" accept="image/*" aria-labelledby="obs-photo-file-label"></label>
+ </div>
  <p class="muted">Una foto por lectura. Se reduce y se quitan los metadatos. En la simulación queda en este navegador.</p>
  <img id="obs-photo-preview" alt="Vista previa de la foto" hidden><button type="button" id="obs-photo-remove" hidden>Quitar foto</button><p id="obs-photo-status" role="status"></p></div></details><label id="correction-reason-wrap" hidden>Motivo de la corrección (obligatorio)
  <input id="correction-reason" type="text" maxlength="100" autocomplete="off" placeholder="Ej.: El conteo en planta estaba invertido">
@@ -2676,7 +2679,7 @@ $('team-remember').addEventListener('click',remember);
   const button=$('sim-offline');button.disabled=true;tell('Preparando el simulador sin señal…');
   try{
    if(!navigator.serviceWorker||!navigator.onLine)throw Error('Abrí el simulador con conexión para preparar la copia.');
-   const registration=await navigator.serviceWorker.register('./mambrin-campo-sw.js?v=3',{scope:'./'});
+   const registration=await navigator.serviceWorker.register('./mambrin-campo-sw.js?v=4',{scope:'./'});
    const worker=registration.installing||registration.waiting||registration.active;
    if(!worker)throw Error('El navegador no pudo preparar la copia.');
    if(worker.state!=='activated')await new Promise((ok,fail)=>{
