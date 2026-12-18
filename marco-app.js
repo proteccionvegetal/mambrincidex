@@ -4,7 +4,7 @@ const root=document.documentElement;
 const pages={real:'index.html',sim:'simulacion-v2.html'};
 const children={real:'app-ensayo.html',sim:'app-simulador.html'};
 const title={real:'MambrinCidex | Registro de datos',sim:'MambrinCidex | Simulador'};
-let mode=document.body.dataset.mode, frame, entered=false, expanded=false;
+let mode=document.body.dataset.mode, frame, entered=false, pending=false, fullNotice;
 const params={real:'',sim:''};
 params[mode]=location.search;
 const legacy=window.parent!==window&&new URLSearchParams(location.search).get('dalbu')==='1';
@@ -16,19 +16,36 @@ function notify(){
  if(!frame)return;
  try{frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('mam-viewport-change'));}catch(_){}
 }
-function isFull(){return !!document.fullscreenElement||expanded;}
+// A viewport-sized page is not fullscreen. Use the native browser state only.
+function isFull(){return document.fullscreenElement===root;}
+function clearNotice(){fullNotice?.remove();fullNotice=undefined;}
+function showNotice(){
+ if(fullNotice||isFull())return;
+ const box=document.createElement('aside');box.id='mam-full-notice';
+ const message=document.createElement('span');message.setAttribute('role','status');
+ message.textContent='El navegador no permitió la pantalla completa. En PC también podés usar F11.';
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar';retry.onclick=()=>{clearNotice();enterFull();};
+ const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.onclick=clearNotice;
+ box.append(message,retry,close);document.body.append(box);fullNotice=box;
+}
 function enterFull(){
- if(isFull())return;
- if(!root.requestFullscreen){expanded=true;notify();return;}
+ if(isFull()||pending)return;
+ if(document.fullscreenEnabled===false||typeof root.requestFullscreen!=='function'){showNotice();return;}
+ pending=true;
  try{
-  Promise.resolve(root.requestFullscreen()).catch(()=>{expanded=true;notify();});
- }catch(_){expanded=true;notify();}
+  Promise.resolve(root.requestFullscreen()).then(()=>{
+   pending=false;
+   if(isFull())clearNotice();else showNotice();
+   notify();
+  },()=>{pending=false;showNotice();notify();});
+ }catch(_){pending=false;showNotice();notify();}
 }
 function mount(destination,first=false){
  const previous=frame;
  const child=new URL(children[destination],location.href);
  child.search=params[destination];
  child.searchParams.delete('dalbu');
+ child.searchParams.set('_vista','pc3');
  if(destination==='real'&&first)child.hash=location.hash;
  const a=document.createElement('iframe');
  a.title=destination==='real'?'Ensayo real de MambrinCidex':'Simulador de MambrinCidex';
@@ -61,21 +78,21 @@ function mount(destination,first=false){
 window.mamViewport=Object.freeze({
  owns:active,
  shouldPlayIntro:caller=>active(caller)&&!entered,
+ entryDocument:caller=>active(caller)?document:null,
  entered(caller){if(active(caller)){entered=true;enterFull();}},
  isFull:caller=>active(caller)&&isFull(),
  toggle(caller){
   if(!active(caller))return;
   if(document.fullscreenElement){void document.exitFullscreen().catch(()=>{});return;}
-  if(expanded){expanded=false;notify();return;}
   enterFull();
  },
- escape(caller){if(active(caller)&&expanded){expanded=false;notify();}},
+ escape(caller){if(active(caller))clearNotice();},
  switchMode(caller){
   if(!active(caller))return;
   if(!caller.document.getElementById('entry')?.hidden)return;
   mount(mode==='real'?'sim':'real');
  }
 });
-document.addEventListener('fullscreenchange',notify);
+document.addEventListener('fullscreenchange',()=>{if(isFull())clearNotice();notify();});
 mount(mode,true);
 })();

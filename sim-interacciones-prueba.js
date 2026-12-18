@@ -149,11 +149,13 @@ const voiceTrack=showIntro&&presentation&&typeof window.Audio==='function'?new w
 if(voiceTrack)voiceTrack.preload='auto';
 window.addEventListener('pagehide',()=>voiceTrack?.pause());
 if(showIntro&&presentation&&typeof presentation.showModal==='function'){
- const entry=document.createElement('dialog');entry.id='mi-entry';entry.setAttribute('aria-labelledby','mi-entry-title');
- const title=document.createElement('h1');title.id='mi-entry-title';title.textContent='MambrinCidex';
- const label=document.createElement('p');label.textContent=document.title.includes('datos ficticios')?'Simulador':'Registro de datos';
- const button=document.createElement('button');button.type='button';button.textContent='Entrar';button.autofocus=true;
- entry.append(title,label,button);document.body.append(entry);
+ // The entry click must originate in the same document that requests fullscreen.
+ const entryDoc=viewport?.entryDocument?.(window)||document;
+ const entry=entryDoc.createElement('dialog');entry.id='mi-entry';entry.setAttribute('aria-labelledby','mi-entry-title');
+ const title=entryDoc.createElement('h1');title.id='mi-entry-title';title.textContent='MambrinCidex';
+ const label=entryDoc.createElement('p');label.textContent=document.title.includes('datos ficticios')?'Simulador':'Registro de datos';
+ const button=entryDoc.createElement('button');button.type='button';button.textContent='Entrar';button.autofocus=true;
+ entry.append(title,label,button);entryDoc.body.append(entry);
  const finish=()=>{if(presentation.open)presentation.close();};
  entry.addEventListener('cancel',event=>event.preventDefault());
  presentation.addEventListener('cancel',()=>voiceTrack?.pause());

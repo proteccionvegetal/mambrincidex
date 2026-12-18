@@ -2609,7 +2609,7 @@ async function warmField(){
  if(!navigator.serviceWorker||!window.crypto?.subtle||!queueStore)throw Error('Este navegador no permite preparar la toma sin señal.');
  // Require durable local storage for the actual observations before offering an offline session.
  await queueStore.list();
- const reg=await navigator.serviceWorker.register('./mambrin-campo-sw.js?v=2',{scope:'./'});
+ const reg=await navigator.serviceWorker.register('./mambrin-campo-sw.js?v=3',{scope:'./'});
  const worker=await waitForWorker(reg.installing||reg.waiting||reg.active);
  await new Promise((ok,fail)=>{
   const mc=new MessageChannel(),cancel=setTimeout(()=>finish(false),15000);
@@ -2862,4 +2862,4 @@ $('team-remember').addEventListener('click',remember);
  refresh();
 })();
 </script>
-<script src="./sim-interacciones-prueba.js?v=6"></script><script src="./ayuda-acceso.js?v=1"></script></body></html>
+<script src="./sim-interacciones-prueba.js?v=7"></script><script src="./ayuda-acceso.js?v=1"></script></body></html>
