@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const coarse=matchMedia('(pointer: coarse)');
+const coarse=matchMedia('(any-pointer: coarse)');
 const sections='main>section,section.card,.pane,.ledger-panel,#mam-readings,#round-calendar-detail,#sim-daily,#run-toolbar,#savebar,dialog,details';
 const interactive='button,a[href],summary,[role=button],[role=tab],[role=radio],[role=option],input[type=button],input[type=submit],input[type=checkbox],input[type=radio]';
 const pending=new Set(); const running=new WeakMap();
@@ -44,8 +44,8 @@ function allowed(el) {
 function feedback(event){
  const now=performance.now();
  if(now-last<48)return; last=now;
- if((event.pointerType==='touch'||coarse.matches||now-touchAt<650)&&typeof navigator.vibrate==='function'){
-  try{navigator.vibrate(12);}catch(_){}
+ if((event.pointerType==='touch'||coarse.matches||now-touchAt<650||(navigator.maxTouchPoints>0&&matchMedia('(any-hover: none)').matches))&&typeof navigator.vibrate==='function'){
+  try{navigator.vibrate(36);}catch(_){}
  }
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return;
@@ -66,10 +66,10 @@ function feedback(event){
 }
 document.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.pointerType==='touch')touchAt=performance.now();},{capture:true,passive:true});
 document.addEventListener('click',e=>{
- if(!e.isTrusted||e.defaultPrevented||e.button!==0)return;
+ if(!e.isTrusted||e.button!==0)return;
  const control=e.target.closest?.(interactive);
  if(allowed(control))feedback(e);
-},{passive:true});
+},{capture:true,passive:true});
 document.addEventListener('change',e=>{
  if(!e.isTrusted)return;
  const control=e.target.closest?.('select,input[type=date],input[type=time],input[type=color],input[type=range]');
@@ -79,4 +79,60 @@ window.addEventListener('pagehide',()=>{
  if(context&&context.state!=='closed')void context.close().catch(()=>{});
  context=undefined;
 });
+
+function introSound(full){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio)return;
+ try{
+  context ||= new Audio();
+  const score=()=>{
+   if(context.state!=='running'||document.visibilityState==='hidden')return;
+   const now=context.currentTime+.012;
+   function note(delay,duration,from,to,amplitude,type='sine'){
+    const start=now+delay,end=start+duration;
+    const osc=context.createOscillator(),gain=context.createGain();
+    osc.type=type; osc.frequency.setValueAtTime(from,start);
+    osc.frequency.exponentialRampToValueAtTime(to,end);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(amplitude,start+Math.min(.08,duration/4));
+    gain.gain.exponentialRampToValueAtTime(.0001,end);
+    osc.connect(gain);gain.connect(context.destination);
+    osc.start(start);osc.stop(end+.01);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+   }
+   note(0,.23,410,685,.12);
+   if(!full)return;
+   note(.43,1.35,155,430,.12,'triangle');
+   note(.61,1.12,710,1700,.040);
+   [220,329.63,440].forEach((hz,i)=>note(3.96+i*.12,.72,hz,hz,.065));
+   note(5.92,.65,375,135,.085,'triangle');
+  };
+  if(context.state==='running')score();else void context.resume().then(score).catch(()=>{});
+ }catch(_){}
+}
+const presentation=document.getElementById('mam-intro');
+if(presentation&&typeof presentation.showModal==='function'){
+ const entry=document.createElement('dialog');entry.id='mi-entry';entry.setAttribute('aria-labelledby','mi-entry-title');
+ const title=document.createElement('h1');title.id='mi-entry-title';title.textContent='MambrinCidex';
+ const label=document.createElement('p');label.textContent=document.title.includes('datos ficticios')?'Simulador':'Registro de datos';
+ const button=document.createElement('button');button.type='button';button.textContent='Entrar';button.autofocus=true;
+ entry.append(title,label,button);document.body.append(entry);
+ const finish=()=>{if(presentation.open)presentation.close();};
+ entry.addEventListener('cancel',event=>event.preventDefault());
+ presentation.addEventListener('animationend',event=>{if(event.target===presentation&&event.animationName==='mi-exit')finish();});
+ button.addEventListener('click',()=>{
+  introSound(!reduce.matches);
+  if((coarse.matches||navigator.maxTouchPoints>0)&&typeof navigator.vibrate==='function'){try{navigator.vibrate(36);}catch(_){}}
+  entry.close();entry.remove();
+  if(reduce.matches){document.querySelectorAll(sections).forEach(entering);return;}
+  try{presentation.showModal();}catch(_){return;}
+  const duration=Number.parseInt(getComputedStyle(presentation).getPropertyValue('--mi-duration'),10)||7000;
+  const timer=window.setTimeout(finish,duration+500);
+  const pref=()=>{if(reduce.matches)finish();};
+  reduce.addEventListener?.('change',pref);
+  presentation.addEventListener('close',()=>{window.clearTimeout(timer);reduce.removeEventListener?.('change',pref);},{once:true});
+ },{once:true});
+ entry.showModal();
+}
+
 })();

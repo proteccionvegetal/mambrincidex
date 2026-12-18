@@ -766,6 +766,8 @@ button.cidex-edge-on > .cidex-button-edge rect{animation-timing-function:cubic-b
  #saved #mam-stats{scrollbar-gutter:stable}
 }
 </style><style id="mam-intro-style">
+#mi-entry{width:min(24rem,calc(100% - 2rem));padding:2rem 1.5rem;text-align:center;color:#eef4e7;background:#122018;border:1px solid #a4f25975;border-radius:1.1rem;box-shadow:0 22px 70px #0009}#mi-entry::backdrop{background:#080e0a}#mi-entry h1{font-size:clamp(1.6rem,8vw,2.6rem);margin:0;letter-spacing:-.045em}#mi-entry p{color:#c2d8b8;margin:.4rem 0 1.4rem}#mi-entry button{border:1px solid #b6f469;border-radius:2rem;padding:.65rem 1.6rem;background:#b6f469;color:#152114;font:inherit;font-weight:750;cursor:pointer}#mi-entry button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
 #mam-intro{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#eef4e7;background:#080e0a;--mi-duration:7000ms}
 #mam-intro:not([open]){display:none}#mam-intro[open]{display:grid;place-items:center;animation:mi-exit var(--mi-duration) linear both}
 #mam-intro::backdrop{background:#080e0a}#mam-intro *{box-sizing:border-box}
@@ -2645,26 +2647,6 @@ $('team-remember').addEventListener('click',remember);
  if(live){db={t:[],r:[]};$('mode-badge').textContent='Equipo';setNet('Sin conexión al equipo');setInterval(()=>{if(liveReady&&document.visibilityState!=='hidden'&&!busy)void refresh().then(()=>syncQueue()).catch(()=>{})},4000)}
  days();paintChoices();paintBugs();paintRows();stage(0);sync();show('start');initProfiles();updateRemember();if(!invite)$('team-status').textContent='Este dispositivo todavía no está habilitado. Pedile acceso a quien administra el equipo.';if(livePin)void connect(livePin);if(corrupt&&!live)tell('No se pudo leer el respaldo local; no se sobrescribió.');
 })();
-</script><script id="mam-intro-script">
-(() => {
- const intro = document.getElementById('mam-intro');
- const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
- if (reduce.matches || typeof intro.showModal !== 'function') return;
- const finish = () => { if (intro.open) intro.close(); };
- intro.addEventListener('animationend', event => {
-   if (event.target === intro && event.animationName === 'mi-exit') finish();
- });
- try { intro.showModal(); } catch (_) { return; }
- // The timer is only a fallback: never close before the actual fade ends.
- const duration = Number.parseInt(getComputedStyle(intro).getPropertyValue('--mi-duration'),10) || 7000;
- const fallback = window.setTimeout(finish,duration+500);
- const preferenceChanged = () => { if (reduce.matches) finish(); };
- reduce.addEventListener?.('change', preferenceChanged);
- intro.addEventListener('close', () => {
-   window.clearTimeout(fallback);
-   reduce.removeEventListener?.('change', preferenceChanged);
- }, {once: true});
-})();
 </script><script>
 /* The LemarScience portal's split-depth orbit renderer, isolated to these badges. */
 (()=>{
@@ -2835,4 +2817,4 @@ $('team-remember').addEventListener('click',remember);
  refresh();
 })();
 </script>
-<script src="./sim-interacciones-prueba.js?v=1"></script></body></html>
+<script src="./sim-interacciones-prueba.js?v=2"></script></body></html>
