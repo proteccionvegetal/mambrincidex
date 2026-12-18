@@ -143,10 +143,12 @@ function introSound(full){
  }catch(_){}
 }
 const presentation=document.getElementById('mam-intro');
-const voiceTrack=presentation&&typeof window.Audio==='function'?new window.Audio('./intro-voz.mp3?v=1'):null;
+const viewport=window.mamLocalViewport?.();
+const showIntro=!viewport||viewport.shouldPlayIntro(window);
+const voiceTrack=showIntro&&presentation&&typeof window.Audio==='function'?new window.Audio('./intro-voz.mp3?v=1'):null;
 if(voiceTrack)voiceTrack.preload='auto';
 window.addEventListener('pagehide',()=>voiceTrack?.pause());
-if(presentation&&typeof presentation.showModal==='function'){
+if(showIntro&&presentation&&typeof presentation.showModal==='function'){
  const entry=document.createElement('dialog');entry.id='mi-entry';entry.setAttribute('aria-labelledby','mi-entry-title');
  const title=document.createElement('h1');title.id='mi-entry-title';title.textContent='MambrinCidex';
  const label=document.createElement('p');label.textContent=document.title.includes('datos ficticios')?'Simulador':'Registro de datos';
@@ -161,6 +163,10 @@ if(presentation&&typeof presentation.showModal==='function'){
   introSound(!reduce.matches);
   if(coarse.matches||navigator.maxTouchPoints>0)pulse();
   entry.close();entry.remove();
+  if(viewport)viewport.entered(window);
+  else if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+   try{void document.documentElement.requestFullscreen().catch(()=>{});}catch(_){}
+  }
   if(reduce.matches){document.querySelectorAll(sections).forEach(entering);return;}
   try{presentation.showModal();}catch(_){return;}
   const duration=Number.parseInt(getComputedStyle(presentation).getPropertyValue('--mi-duration'),10)||7000;
