@@ -1,7 +1,7 @@
 'use strict';
 // This worker stores only the static application and its own named assets.
 // It never caches RPC requests, session bootstrap, or user uploads.
-const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'10';
+const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'11';
 const base=new URL('./',self.registration.scope);
 const index=new URL('index.html',base).href, sim=new URL('simulacion-v2.html',base).href;
 const realApp=new URL('app-ensayo.html',base).href, simApp=new URL('app-simulador.html',base).href;
@@ -37,8 +37,8 @@ async function preloadOne(page,required){
  await cache.put(page,shell);
 }
 const preload=()=>Promise.all([
- preloadOne(index,['marco-app.js']),preloadOne(sim,['marco-app.js']),
- preloadOne(realApp,['conteo-maceta.js','borradores.js','campo-sin-red.js']),
+ preloadOne(index,['mambrin-instalar.js']),preloadOne(sim,['marco-app.js']),
+ preloadOne(realApp,['mambrin-instalar.js']),
  preloadOne(simApp,['conteo-maceta.js','revisar-ronda.js'])
 ]);
 self.addEventListener('install',e=>e.waitUntil(preload().then(()=>self.skipWaiting())));
