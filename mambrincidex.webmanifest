@@ -1,0 +1,36 @@
+{
+  "id": "./",
+  "name": "MambrinCidex",
+  "short_name": "MambrinCidex",
+  "description": "Registro de lecturas y simulador de MambrinCidex",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0b100e",
+  "background_color": "#0b100e",
+  "icons": [
+    {
+      "src": "./mambrincidex-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./mambrincidex-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ensayo real",
+      "url": "./index.html"
+    },
+    {
+      "name": "Simulador",
+      "url": "./simulacion-v2.html"
+    }
+  ]
+}
