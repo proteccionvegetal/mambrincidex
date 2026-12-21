@@ -1,4 +1,4 @@
-# MambrinCidex
+# DalbuCidex
 
 Registro de lecturas en ensayos de insecticidas.
 

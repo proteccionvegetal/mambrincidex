@@ -3,7 +3,7 @@
 const root=document.documentElement;
 const pages={real:'index.html',sim:'simulacion-v2.html'};
 const children={real:'app-ensayo.html',sim:'app-simulador.html'};
-const title={real:'MambrinCidex | Registro de datos',sim:'MambrinCidex | Simulador'};
+const title={real:'DalbuCidex | Registro de datos',sim:'DalbuCidex | Simulador'};
 let mode=document.body.dataset.mode, frame, entered=false, pending=false, fullNotice;
 const params={real:'',sim:''};
 params[mode]=location.search;
@@ -48,7 +48,7 @@ function mount(destination,first=false){
  child.searchParams.set('_vista','pc3');
  if(destination==='real'&&first)child.hash=location.hash;
  const a=document.createElement('iframe');
- a.title=destination==='real'?'Ensayo real de MambrinCidex':'Simulador de MambrinCidex';
+ a.title=destination==='real'?'Ensayo real de DalbuCidex':'Simulador de DalbuCidex';
  a.referrerPolicy='no-referrer';
  a.setAttribute('allow','fullscreen');
  a.addEventListener('load',()=>{

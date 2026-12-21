@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "MambrinCidex",
-  "short_name": "MambrinCidex",
-  "description": "Registro de lecturas y simulador de MambrinCidex",
+  "name": "DalbuCidex",
+  "short_name": "DalbuCidex",
+  "description": "Registro de lecturas y simulador de DalbuCidex",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",

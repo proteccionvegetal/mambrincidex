@@ -31,7 +31,7 @@ let help;
 function showGuide(){
  if(!help){
   help=document.createElement('dialog');help.id='mam-install-help';help.setAttribute('aria-labelledby','mam-install-title');
-  const title=document.createElement('h2');title.id='mam-install-title';title.textContent='Instalar MambrinCidex';
+  const title=document.createElement('h2');title.id='mam-install-title';title.textContent='Instalar DalbuCidex';
   const platforms=[
    ['Android (Chrome): ','menú ⋮ → Instalar app o Agregar a pantalla principal.'],
    ['iPhone (Safari): ','Compartir → Agregar a pantalla de inicio.'],

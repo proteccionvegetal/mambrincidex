@@ -1,7 +1,7 @@
 'use strict';
 // This worker stores only the static application and its own named assets.
 // It never caches RPC requests, session bootstrap, or user uploads.
-const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'11';
+const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'12';
 const base=new URL('./',self.registration.scope);
 const index=new URL('index.html',base).href, sim=new URL('simulacion-v2.html',base).href;
 const realApp=new URL('app-ensayo.html',base).href, simApp=new URL('app-simulador.html',base).href;
@@ -63,7 +63,7 @@ self.addEventListener('fetch',e=>{
    try{const response=await fetch(e.request,{signal:ctrl.signal});if(!response.ok&&response.status>=500)throw Error();return response;}
    catch{
     const saved=await (await caches.open(CACHE)).match(navigations.get(url.pathname));
-    return saved||new Response('MambrinCidex necesita una conexión para preparar la toma.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+    return saved||new Response('DalbuCidex necesita una conexión para preparar la toma.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
    }finally{clearTimeout(timer);}
   })());return;
  }
