@@ -1,4 +1,4 @@
-# MambrinCidex | análisis descriptivo de mortalidad observada.
+# MambrinCidex | mortalidad observada y corrección de Abbott.
 # R base, sin instalar paquetes ni conectarse a la aplicación.
 # Uso: Rscript MambrinCidex.R "mambrincidex-lecturas.csv" "resultados_mambrincidex"
 # También acepta el CSV «TagoLab» de Estadísticas de MambrinCidex.
@@ -135,12 +135,46 @@ analizar_mambrincidex <- function(archivo, salida = if (identical(archivo, "--de
                                         100 * res$Muertos / res$Encontrados, NA_real_)
   control <- function(x) grepl("^(?:[0-9]+[ .):_-]*)?(?:testigo|control)(?:$|[ _(-])",
                                  tolower(x), perl = TRUE)
+  # Abbott (1925). Las claves impiden usar el testigo de otra serie o ronda.
+  corregir_abbott <- function(datos, claves, es_testigo, muertos, evaluados) {
+    testigo <- datos[es_testigo, claves, drop=FALSE]
+    testigo$muertos_testigo <- muertos[es_testigo]
+    testigo$n_testigo <- evaluados[es_testigo]
+    emparejar <- datos[claves]
+    emparejar$orden_abbott <- seq_len(nrow(datos))
+    if (nrow(testigo)) {
+      testigo <- aggregate(testigo[c("muertos_testigo","n_testigo")], testigo[claves],
+                           function(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm=TRUE))
+      emparejar <- merge(emparejar, testigo, by=claves, all.x=TRUE, sort=FALSE)
+      emparejar <- emparejar[order(emparejar$orden_abbott), ]
+    } else {
+      emparejar$muertos_testigo <- NA_real_
+      emparejar$n_testigo <- NA_real_
+    }
+    nt <- emparejar$n_testigo
+    pc <- ifelse(!is.na(nt) & nt > 0, emparejar$muertos_testigo / nt, NA_real_)
+    pt <- ifelse(!is.na(evaluados) & evaluados > 0, muertos / evaluados, NA_real_)
+    valor <- rep(NA_real_, nrow(datos))
+    validos <- !es_testigo & !is.na(pt) & !is.na(pc) & pc < 1
+    valor[validos] <- 100 * (pt[validos] - pc[validos]) / (1 - pc[validos])
+    datos$Testigo_evaluados <- nt
+    datos$Mortalidad_testigo_pct <- round(100 * pc, 2)
+    datos$Mortalidad_Abbott_pct <- round(valor, 2)
+    datos$Estado_Abbott <- ifelse(es_testigo, "Testigo",
+      ifelse(is.na(pt), "Sin evaluados en el tratamiento",
+      ifelse(is.na(pc), "Sin evaluados en el testigo de esta ronda",
+      ifelse(pc == 1, "Testigo con 100% de mortalidad",
+      ifelse(valor < 0, "Mortalidad menor que la del testigo", "Calculado")))))
+    datos
+  }
+  res <- corregir_abbott(res, c(series, "Minuto"), control(res$Tratamiento), res$Muertos, res$Encontrados)
   numero <- function(x) suppressWarnings(ifelse(grepl("^[0-9]+", x),
                       as.integer(sub("^([0-9]+).*$", "\\1", x)), Inf))
   ord <- do.call(order, c(res[series], list(res$Minuto, !control(res$Tratamiento), numero(res$Tratamiento), res$Tratamiento)))
   res <- res[ord, c(series, "Ronda", "Horas_desde_primera_exportada", "Tratamiento",
                    "Macetas", "Macetas_sin_lectura", "Cobertura_macetas_pct", "Vivos",
-                   "Muertos", "No_encontrados", "Encontrados", "Mortalidad_observada_pct")]
+                   "Muertos", "No_encontrados", "Encontrados", "Mortalidad_observada_pct",
+                   "Testigo_evaluados", "Mortalidad_testigo_pct", "Mortalidad_Abbott_pct", "Estado_Abbott")]
   faltan_testigo <- vapply(split(m$Tratamiento, idserie), function(x) !any(control(x)), logical(1))
   if (any(faltan_testigo)) warning("Al menos una serie no tiene testigo identificable en el archivo. No se inventó.")
   if (!dir.exists(salida) && !dir.create(salida, recursive = TRUE)) fallar("No se pudo crear la carpeta ", salida)
@@ -155,25 +189,32 @@ analizar_mambrincidex <- function(archivo, salida = if (identical(archivo, "--de
   guardar(res, "resumen_por_ronda.csv")
   guardar(m[setdiff(names(m), c("Minuto", "Macetas"))], "lecturas_por_maceta.csv")
 
-  dibujar <- function() {
-    pdf(file.path(salida, "mortalidad_por_ronda.pdf"), width = 10, height = 6, onefile = TRUE)
+  dibujar <- function(corregida = FALSE) {
+    archivo <- if (corregida) "abbott_por_ronda.pdf" else "mortalidad_por_ronda.pdf"
+    columna <- if (corregida) "Mortalidad_Abbott_pct" else "Mortalidad_observada_pct"
+    pdf(file.path(salida, archivo), width = 10, height = 6, onefile = TRUE)
     on.exit(dev.off(), add = TRUE)
     for (g in split(res, interaction(res[series], drop = TRUE, lex.order = TRUE))) {
       tr <- unique(g$Tratamiento); tr <- tr[order(!control(tr), numero(tr), tr)]
+      if (corregida) tr <- tr[!control(tr)]
       colors <- setNames(hcl.colors(length(tr), "Dark 3"), tr)
       colors[control(tr)] <- "black"
       par(mar = c(5.6, 4.6, 4, 1.1))
       x <- sort(unique(g$Horas_desde_primera_exportada))
       plot(range(x) + if (length(x) == 1L) c(-.5, .5) else c(0, 0),
-           c(0, 100), type = "n", xlab = "Horas desde la primera lectura exportada",
-           ylab = "Mortalidad entre encontrados (%)",
+           range(c(0, 100, g[[columna]]), na.rm=TRUE), type = "n", xlab = "Horas desde la primera lectura exportada",
+           ylab = if (corregida) "Mortalidad corregida (Abbott, %)" else "Mortalidad entre encontrados (%)",
            main = paste(g$Ensayo[1], "· Repetición", g$Repeticion[1]),
            sub = g$Escala[1])
+      if (corregida && !any(is.finite(g[[columna]]))) {
+        mtext("Sin correcciones válidas. Consultá Estado_Abbott.", side=1, line=3.8)
+        next
+      }
       grid(nx = NA, ny = NULL, col = "gray85")
       for (i in seq_along(tr)) {
         t <- tr[i]
         z <- g[g$Tratamiento == t, ]
-        yy <- z$Mortalidad_observada_pct[match(x, z$Horas_desde_primera_exportada)]
+        yy <- z[[columna]][match(x, z$Horas_desde_primera_exportada)]
         lines(x, yy, col = colors[t], lwd = if (control(t)) 2.5 else 1.6, type = "b", pch = 16,
               lty = if (control(t)) 2 else 1)
       }
@@ -183,10 +224,13 @@ analizar_mambrincidex <- function(archivo, salida = if (identical(archivo, "--de
     }
   }
   dibujar()
+  dibujar(TRUE)
   writeLines(c(
     if (demo) "DEMOSTRACIÓN CON DATOS FICTICIOS" else "MambrinCidex | Datos exportados",
     paste("Lecturas (maceta × ronda):", nrow(m)),
     "Mortalidad observada = 100 × muertos / (vivos + muertos); los no encontrados se informan aparte.",
+    "Abbott (%) = 100 × (mortalidad del tratamiento − mortalidad del testigo) / (100 − mortalidad del testigo), con mortalidades expresadas en porcentaje.",
+    "Abbott usa el testigo de la misma ronda y serie. El CSV conserva los valores negativos y marca los casos no calculables.",
     "No equivale a mortalidad acumulada ni permite estimar tiempo individual hasta la muerte.",
     "Una ronda sin encontrados no equivale a 0% de mortalidad. Los casilleros vacíos representan NA.",
     "Cada maceta puede reaparecer en varias rondas: no es una réplica independiente nueva.",

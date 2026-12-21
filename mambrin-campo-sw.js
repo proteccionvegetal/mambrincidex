@@ -1,7 +1,7 @@
 'use strict';
 // This worker stores only the static application and its own named assets.
 // It never caches RPC requests, session bootstrap, or user uploads.
-const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'12';
+const PREFIX='mambrincidex-standalone-shell-', CACHE=PREFIX+'13';
 const base=new URL('./',self.registration.scope);
 const index=new URL('index.html',base).href, sim=new URL('simulacion-v2.html',base).href;
 const realApp=new URL('app-ensayo.html',base).href, simApp=new URL('app-simulador.html',base).href;
